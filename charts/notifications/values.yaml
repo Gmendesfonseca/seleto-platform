@@ -1,0 +1,30 @@
+# Every credential below is DEMO-ONLY and exists only on the local cluster.
+image:
+  repository: localhost:15500/seleto/notifications
+  tag: "10bf543"
+
+replicas: 1
+port: 4000
+probePath: /health
+livenessInitialDelaySeconds: 30
+
+env:
+  DATABASE_URL: ecto://notifications:demo-only-not-a-secret@notifications-db/seleto_notifications
+  SECRET_KEY_BASE: demo-only-not-a-secret-demo-only-not-a-secret-demo-only-not-a-secret
+  SQS_QUEUE_URL: http://floci:4566/000000000000/seleto-candidate-notifications
+  SQS_ENDPOINT: http://floci:4566
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  # No mail catcher runs in this cluster: sends fail and the message is retried.
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  FROM_EMAIL: noreply@seleto.example.com
+  JWT_SECRET: demo-only-not-a-secret
+  SOCKET_ALLOWED_ORIGINS: http://localhost:15173
+  OTEL_SERVICE_NAME: seleto-notifications
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc:4318
+
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { memory: 384Mi }
