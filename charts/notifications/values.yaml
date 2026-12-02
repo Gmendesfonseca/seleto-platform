@@ -26,5 +26,5 @@ env:
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc:4318
 
 resources:
-  requests: { cpu: 50m, memory: 128Mi }
-  limits: { memory: 384Mi }
+  requests: { cpu: 50m, memory: 256Mi }
+  limits: { memory: 768Mi }
