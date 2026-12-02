@@ -138,6 +138,9 @@ balance() { # account -> cents, 0 for an account the ledger has not seen
 }
 
 echo "== money path: gig -> fund -> release -> ledger"
+signin_ok() { [[ -n $(signin "$1") ]]; }
+wait_until "$WAIT_SECONDS" signin_ok "$COMPANY_EMAIL" || true
+wait_until "$WAIT_SECONDS" signin_ok "$CANDIDATE_EMAIL" || true
 COMPANY=$(signin "$COMPANY_EMAIL")
 CANDIDATE=$(signin "$CANDIDATE_EMAIL")
 check "the seeded company and candidate can sign in" yes "$([[ -n $COMPANY && -n $CANDIDATE ]] && echo yes || echo no)"
