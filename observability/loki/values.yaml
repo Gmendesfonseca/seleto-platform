@@ -35,7 +35,6 @@ singleBinary:
     requests: { cpu: 50m, memory: 192Mi }
     limits: { memory: 512Mi }
 
-# Zero out every other deployment mode and the optional components.
 backend: { replicas: 0 }
 read: { replicas: 0 }
 write: { replicas: 0 }

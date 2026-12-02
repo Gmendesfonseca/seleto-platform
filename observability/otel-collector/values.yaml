@@ -65,7 +65,6 @@ config:
       log_statements:
         - set(resource.attributes["service.name"], resource.attributes["k8s.app.name"]) where resource.attributes["service.name"] == nil and resource.attributes["k8s.app.name"] != nil
   connectors:
-    # Counts and times spans per service so the request volume of a service is a Prometheus series.
     spanmetrics:
       namespace: traces.span.metrics
       histogram:

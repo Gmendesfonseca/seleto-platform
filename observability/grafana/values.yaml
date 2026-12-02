@@ -47,7 +47,6 @@ datasources:
           nodeGraph:
             enabled: true
 
-# Dashboards are ConfigMaps from observability/dashboards, picked up by this label.
 sidecar:
   dashboards:
     enabled: true

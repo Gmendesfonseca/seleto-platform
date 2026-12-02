@@ -55,7 +55,6 @@ helm --kube-context "$KUBE_CONTEXT" upgrade --install argocd argo/argo-cd \
   --version "$ARGOCD_CHART_VERSION" --namespace argocd --create-namespace \
   --values "${ROOT_DIR}/bootstrap/argocd-values.yaml" --wait --timeout 10m
 
-# Generated once and kept across runs; the value is never printed and is not in git.
 log "Grafana admin Secret"
 kc create namespace observability --dry-run=client -o yaml | kc apply -f - >/dev/null
 if ! kc -n observability get secret grafana-admin >/dev/null 2>&1; then
