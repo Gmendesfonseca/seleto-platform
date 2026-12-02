@@ -22,11 +22,12 @@ env:
   FROM_EMAIL: noreply@seleto.example.com
   JWT_SECRET: demo-only-not-a-secret
   SOCKET_ALLOWED_ORIGINS: http://localhost:15173
-  # Caps the BEAM schedulers: with one per host core its allocators alone exceed the pod limit.
-  ERL_FLAGS: "+S 2:2"
+  # The VM sizes its port table from the open-file limit, which containerd leaves near 2^30: the
+  # pod is OOM-killed within seconds unless the table is capped.
+  ERL_FLAGS: "+Q 65536"
   OTEL_SERVICE_NAME: seleto-notifications
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc:4318
 
 resources:
   requests: { cpu: 50m, memory: 256Mi }
-  limits: { memory: 1Gi }
+  limits: { memory: 768Mi }
