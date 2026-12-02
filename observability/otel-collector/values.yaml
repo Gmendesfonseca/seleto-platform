@@ -1,0 +1,99 @@
+# Local demo only: short retention, no persistence and small limits across the observability stack.
+fullnameOverride: otel-collector
+mode: daemonset
+
+image:
+  repository: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib
+  tag: 0.165.0
+
+# Services reach the collector through its Service, so the node host ports are not needed.
+service:
+  enabled: true
+  internalTrafficPolicy: Cluster
+
+ports:
+  otlp: { hostPort: 0 }
+  otlp-http: { hostPort: 0 }
+  jaeger-compact: { enabled: false }
+  jaeger-thrift: { enabled: false }
+  jaeger-grpc: { enabled: false }
+  zipkin: { enabled: false }
+
+presets:
+  logsCollection:
+    enabled: true
+  kubeletMetrics:
+    enabled: true
+  # Cluster-level metrics run in the same DaemonSet: the preset elects one leader, so a single node reports once.
+  clusterMetrics:
+    enabled: true
+  kubernetesAttributes:
+    enabled: true
+
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { memory: 384Mi }
+
+config:
+  receivers:
+    jaeger: null
+    zipkin: null
+    prometheus: null
+    filelog:
+      # Read each log from its first line so lines written before the collector started are not lost.
+      start_at: beginning
+      include:
+        - /var/log/pods/seleto_*/*/*.log
+        - /var/log/pods/observability_*/*/*.log
+        - /var/log/pods/argocd_*/*/*.log
+    kubeletstats:
+      collection_interval: 30s
+      # The kind kubelet serves a self-signed certificate.
+      insecure_skip_verify: true
+    k8s_cluster:
+      collection_interval: 30s
+  processors:
+    k8sattributes:
+      extract:
+        labels:
+          - { tag_name: k8s.app.name, key: app.kubernetes.io/name, from: pod }
+    resource:
+      attributes:
+        - { key: k8s.cluster.name, value: seleto, action: upsert }
+    # Container logs carry no service.name: use the pod's app label so Loki can group by service.
+    transform/service-name:
+      log_statements:
+        - set(resource.attributes["service.name"], resource.attributes["k8s.app.name"]) where resource.attributes["service.name"] == nil and resource.attributes["k8s.app.name"] != nil
+  connectors:
+    # Counts and times spans per service so the request volume of a service is a Prometheus series.
+    spanmetrics:
+      namespace: traces.span.metrics
+      histogram:
+        explicit:
+          buckets: [10ms, 50ms, 100ms, 250ms, 500ms, 1s, 5s]
+  exporters:
+    debug: null
+    otlphttp/loki:
+      endpoint: http://loki.observability.svc:3100/otlp
+    otlp/tempo:
+      endpoint: tempo.observability.svc:4317
+      tls:
+        insecure: true
+    prometheusremotewrite:
+      endpoint: http://prometheus-server.observability.svc/api/v1/write
+      resource_to_telemetry_conversion:
+        enabled: true
+  service:
+    pipelines:
+      logs:
+        receivers: [otlp, filelog]
+        processors: [memory_limiter, k8sattributes, resource, transform/service-name, batch]
+        exporters: [otlphttp/loki]
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, k8sattributes, resource, batch]
+        exporters: [otlp/tempo, spanmetrics]
+      metrics:
+        receivers: [otlp, kubeletstats, k8s_cluster, spanmetrics]
+        processors: [memory_limiter, k8sattributes, resource, batch]
+        exporters: [prometheusremotewrite]
