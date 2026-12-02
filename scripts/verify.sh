@@ -5,6 +5,7 @@
 #   3. the money path: gig -> bid -> accept -> fund -> release, then the ledger balances
 #   4. GitOps self-heal: scaling the ledger to zero is reverted by Argo CD
 # EXPECTED_PAYABLE_CENTS overrides the expected payable amount, which proves the checks can fail.
+# shellcheck disable=SC2329  # functions reached through trap and wait_until
 set -uo pipefail
 # shellcheck source=scripts/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"

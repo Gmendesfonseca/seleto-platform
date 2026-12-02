@@ -1,3 +1,5 @@
+# shellcheck shell=bash
+# shellcheck disable=SC2034
 # Shared settings for the scripts in this directory. Sourced, not executed.
 CLUSTER_NAME=seleto
 KUBE_CONTEXT=kind-seleto
