@@ -16,6 +16,7 @@ spec:
         app.kubernetes.io/name: {{ .Release.Name }}-migrate
         app.kubernetes.io/part-of: seleto
     spec:
+      enableServiceLinks: false
       restartPolicy: OnFailure
       containers:
         - name: migrate

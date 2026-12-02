@@ -17,6 +17,7 @@ spec:
         app.kubernetes.io/name: {{ .Release.Name }}-relay
         app.kubernetes.io/part-of: seleto
     spec:
+      enableServiceLinks: false
       containers:
         - name: relay
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
