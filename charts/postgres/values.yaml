@@ -1,0 +1,14 @@
+image:
+  repository: postgres
+  tag: 17-alpine
+
+# DEMO-ONLY credentials. Never reuse them anywhere real.
+database: postgres
+username: postgres
+password: demo-only-not-a-secret
+
+storage: 1Gi
+
+resources:
+  requests: { cpu: 25m, memory: 96Mi }
+  limits: { memory: 256Mi }

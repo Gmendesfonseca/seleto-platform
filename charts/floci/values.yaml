@@ -1,0 +1,25 @@
+image:
+  repository: floci/floci
+  tag: 2.5.0
+
+initImage:
+  repository: amazon/aws-cli
+  tag: 2.40.3
+
+region: us-east-1
+
+# Emulator accounts accept any credentials; these are DEMO-ONLY placeholders.
+accessKeyId: test
+secretAccessKey: test
+
+# Created in order. Queue URLs are http://<release>:4566/000000000000/<name>.
+queues:
+  - name: seleto-candidate-notifications
+  - name: seleto-ledger-events-dlq
+  # A ledger event received five times without being deleted moves to the dead-letter queue.
+  - name: seleto-ledger-events
+    attributes: '{"VisibilityTimeout":"5","RedrivePolicy":"{\"deadLetterTargetArn\":\"arn:aws:sqs:us-east-1:000000000000:seleto-ledger-events-dlq\",\"maxReceiveCount\":\"5\"}"}'
+
+resources:
+  requests: { cpu: 50m, memory: 192Mi }
+  limits: { memory: 512Mi }
