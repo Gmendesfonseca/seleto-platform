@@ -1,2 +1,90 @@
 # seleto-platform
-GitOps for Seleto on a local kind cluster: Helm charts, Argo CD app-of-apps and an OpenTelemetry observability stack
+
+[![CI](https://github.com/Gmendesfonseca/seleto-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Gmendesfonseca/seleto-platform/actions/workflows/ci.yml)
+
+GitOps for Seleto on a local kind cluster: Helm charts for every service, deployed by Argo CD from this
+repository using an app-of-apps. The services are built from pinned commits of their own repositories into a
+local registry, so nothing is vendored here.
+
+Observability (OpenTelemetry collector, Loki, Tempo, Prometheus, Grafana): next slice.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  src["service repos<br/>(pinned commits)"] -->|scripts/images.sh<br/>BuildKit| reg["seleto-registry<br/>127.0.0.1:15500"]
+  reg -->|containerd hosts.toml| kind["kind cluster 'seleto'<br/>1 node"]
+  git["this repo on GitHub<br/>(REVISION)"] -->|sync| argo["Argo CD"]
+  subgraph kind
+    argo -->|root app-of-apps| apps["Applications<br/>wave 0 databases, redis, floci<br/>wave 1 psp<br/>wave 2 api, notifications,<br/>marketplace, ledger"]
+  end
+```
+
+| Chart | What it deploys |
+| --- | --- |
+| `charts/postgres` | one PostgreSQL StatefulSet per database (`api-db`, `notifications-db`, `marketplace-db`, `ledger-db`) |
+| `charts/redis` | ephemeral Redis for the API |
+| `charts/floci` | Floci AWS emulator and a post-install Job that creates the SQS queues and the ledger dead-letter queue |
+| `charts/api` | API, schema migration (pre-sync hook) and demo seed (post-sync hook) |
+| `charts/notifications` | notifications service (migrates on start) |
+| `charts/marketplace` | marketplace, outbox relay Deployment and migration (pre-sync hook) |
+| `charts/psp` | fake payment provider |
+| `charts/ledger` | double-entry ledger (migrates on start) |
+
+Design decisions: [ADR 0001](docs/adr/0001-kind-argocd-app-of-apps.md),
+[ADR 0002](docs/adr/0002-local-registry-and-pinned-sources.md).
+
+## Prerequisites
+
+| Tool | Version used |
+| --- | --- |
+| Docker (with buildx) | 28.x |
+| kind | 0.32.0 |
+| kubectl | 1.36 |
+| Helm | 3.21 |
+| curl, jq, ss | any |
+
+Disk: plan for about 10 GB free for the registry, the kind node, pulled base images and the build cache. The
+scripts refuse to start below 8 GB free.
+
+## Use
+
+```sh
+scripts/up.sh      # registry, cluster, images, Argo CD, root Application (idempotent)
+scripts/verify.sh  # waits for every Application to be Synced and Healthy, then checks the stack
+scripts/down.sh    # deletes the cluster, the registry and its volume, the builder
+```
+
+Argo CD syncs from GitHub, so a revision has to be pushed. `REVISION=<branch> scripts/up.sh` syncs that branch
+instead of `main`; `REPO_URL` overrides the repository.
+
+`scripts/verify.sh` checks that all Applications are Synced and Healthy, that the API, marketplace and ledger
+answer, the money path (gig, bid, accept, fund, release, then the ledger balances), and that scaling the ledger
+to zero is reverted by Argo CD. It exits non-zero on any failure.
+
+Argo CD UI:
+
+```sh
+kubectl --context kind-seleto -n argocd port-forward svc/argocd-server 15080:80
+kubectl --context kind-seleto -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
+```
+
+Then open http://127.0.0.1:15080 and sign in as `admin`.
+
+## Ports
+
+All on 127.0.0.1.
+
+| Port | What | When |
+| --- | --- | --- |
+| 15500 | local registry | while the stack is up |
+| 15080 | Argo CD UI | the port-forward above |
+| 15000 | API | `scripts/verify.sh` port-forward |
+| 15300 | marketplace | `scripts/verify.sh` port-forward |
+| 15401 | ledger | `scripts/verify.sh` port-forward |
+
+## Notes
+
+- Demo credentials in the charts' `values.yaml` are demo-only and exist only on the local cluster.
+- No mail catcher runs here, so the notifications service retries the emails it cannot send.
+- Floci keeps queues in memory: if its pod restarts, re-sync the `floci` Application to recreate them.
