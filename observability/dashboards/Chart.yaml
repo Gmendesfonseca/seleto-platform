@@ -1,0 +1,5 @@
+apiVersion: v2
+name: dashboards
+description: Grafana dashboards as ConfigMaps that the Grafana sidecar loads.
+type: application
+version: 0.1.0
