@@ -1,0 +1,33 @@
+# Every credential below is DEMO-ONLY and exists only on the local cluster.
+image:
+  repository: localhost:15500/seleto/marketplace
+  tag: cc8bd99
+
+replicas: 1
+port: 3000
+probePath: /health
+livenessInitialDelaySeconds: 30
+
+env:
+  DB_HOST: marketplace-db
+  DB_PASSWORD: demo-only-not-a-secret
+  JWT_SECRET: demo-only-not-a-secret
+  SECRET_KEY_BASE: demo-only-secret-key-base-demo-only-secret-key-base-demo-only-secret-key-base
+  PSP_WEBHOOK_SECRET: demo-only-psp-webhook-secret
+  PSP_URL: http://psp:4000
+  PSP_CALLBACK_URL: http://marketplace:3000/webhooks/psp
+
+relay:
+  enabled: true
+  env:
+    AWS_ACCESS_KEY_ID: test
+    AWS_SECRET_ACCESS_KEY: test
+    AWS_ENDPOINT_URL: http://floci:4566
+    AWS_REGION: us-east-1
+  resources:
+    requests: { cpu: 25m, memory: 128Mi }
+    limits: { memory: 384Mi }
+
+resources:
+  requests: { cpu: 50m, memory: 160Mi }
+  limits: { memory: 448Mi }

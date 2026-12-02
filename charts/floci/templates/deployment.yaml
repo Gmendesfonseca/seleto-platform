@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/name: {{ .Release.Name }}
+    app.kubernetes.io/part-of: seleto
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Release.Name }}
+        app.kubernetes.io/part-of: seleto
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: floci
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          env:
+            # The queue URLs it hands out use this host, so clients in the namespace can follow them.
+            - name: FLOCI_HOSTNAME
+              value: {{ .Release.Name }}
+          ports:
+            - name: aws
+              containerPort: 4566
+          readinessProbe:
+            tcpSocket:
+              port: aws
+            periodSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: aws
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

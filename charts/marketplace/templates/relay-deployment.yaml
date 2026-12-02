@@ -1,0 +1,33 @@
+{{- if .Values.relay.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-relay
+  labels:
+    app.kubernetes.io/name: {{ .Release.Name }}-relay
+    app.kubernetes.io/part-of: seleto
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Release.Name }}-relay
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Release.Name }}-relay
+        app.kubernetes.io/part-of: seleto
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: relay
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          command: ["bin/outbox_relay"]
+          env:
+            {{- range $name, $value := merge (deepCopy .Values.relay.env) .Values.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.relay.resources | nindent 12 }}
+{{- end }}

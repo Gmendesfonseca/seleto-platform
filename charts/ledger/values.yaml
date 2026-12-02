@@ -1,0 +1,23 @@
+# Every credential below is DEMO-ONLY and exists only on the local cluster.
+image:
+  repository: localhost:15500/seleto/ledger
+  tag: f73c1a4
+
+replicas: 1
+port: 8080
+probePath: /health
+livenessInitialDelaySeconds: 10
+
+env:
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_DEFAULT_REGION: us-east-1
+  DATABASE_URL: postgres://ledger:demo-only-not-a-secret@ledger-db:5432/seleto_ledger?sslmode=disable
+  SQS_ENDPOINT: http://floci:4566
+  SQS_REGION: us-east-1
+  SQS_QUEUE_URL: http://floci:4566/000000000000/seleto-ledger-events
+  PROCESS_DELAY: 0s
+
+resources:
+  requests: { cpu: 25m, memory: 32Mi }
+  limits: { memory: 128Mi }

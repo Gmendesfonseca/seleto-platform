@@ -1,0 +1,1 @@
+{{- include "seleto.app" (dict "root" . "name" "psp" "chart" "psp" "wave" 1) }}

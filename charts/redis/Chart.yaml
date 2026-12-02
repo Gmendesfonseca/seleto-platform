@@ -1,0 +1,6 @@
+apiVersion: v2
+name: redis
+description: Ephemeral single-instance Redis (no persistence), used by the api for rate limiting.
+type: application
+version: 0.1.0
+appVersion: "7"

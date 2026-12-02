@@ -1,0 +1,6 @@
+# Git source every child Application syncs its chart from.
+repoURL: https://github.com/Gmendesfonseca/seleto-platform.git
+revision: main
+
+# Namespace the workloads run in.
+namespace: seleto

@@ -1,0 +1,1 @@
+{{- include "seleto.app" (dict "root" . "name" "notifications-db" "chart" "postgres" "wave" 0 "values" (dict "database" "seleto_notifications" "username" "notifications")) }}

@@ -1,0 +1,54 @@
+# Every credential below is DEMO-ONLY and exists only on the local cluster.
+image:
+  repository: localhost:15500/seleto/api
+  tag: "4411900"
+
+replicas: 1
+port: 5000
+# /docs is what the image's own compose healthcheck polls.
+probePath: /docs
+livenessInitialDelaySeconds: 30
+
+env:
+  NODE_ENV: production
+  PORT: "5000"
+  LOG_LEVEL: log,error,warn
+  CORS_ORIGINS: http://localhost:15173
+  DB_HOST: api-db
+  DB_PORT: "5432"
+  DB_DATABASE: seleto
+  DB_USERNAME: seleto
+  DB_PASSWORD: demo-only-not-a-secret
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  JWT_SECRET: demo-only-not-a-secret
+  FROM_EMAIL: noreply@seleto.example.com
+  FROM_HOST: http://localhost:15173
+  FRONTEND_URL: http://localhost:15173
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  SMTP_SECURE: "false"
+  SMTP_USERNAME: ""
+  SMTP_PASSWORD: ""
+  RATE_LIMIT_AUTH_LIMIT: "500"
+  OUTBOX_RELAY_ENABLED: "true"
+  OTEL_TRACING_ENABLED: "true"
+  OTEL_SERVICE_NAME: seleto-backend
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc:4318
+  SQS_ENDPOINT: http://floci:4566
+  SQS_REGION: us-east-1
+  SQS_QUEUE_URL: http://floci:4566/000000000000/seleto-candidate-notifications
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+
+migrate:
+  databaseUrl: postgres://seleto:demo-only-not-a-secret@api-db:5432/seleto
+
+# Creates the demo company, candidates and vacancy through the public API after each sync.
+seed:
+  enabled: true
+  password: demo-only-not-a-secret
+
+resources:
+  requests: { cpu: 100m, memory: 192Mi }
+  limits: { memory: 512Mi }

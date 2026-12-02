@@ -1,0 +1,18 @@
+# Every credential below is DEMO-ONLY and exists only on the local cluster.
+image:
+  repository: localhost:15500/seleto/psp
+  tag: cc8bd99
+
+replicas: 1
+port: 4000
+probePath: /health
+livenessInitialDelaySeconds: 10
+
+env:
+  PSP_WEBHOOK_SECRET: demo-only-psp-webhook-secret
+  PSP_DELIVERY_DELAY: "1"
+  PSP_DUPLICATE_DELIVERIES: "3"
+
+resources:
+  requests: { cpu: 25m, memory: 64Mi }
+  limits: { memory: 192Mi }

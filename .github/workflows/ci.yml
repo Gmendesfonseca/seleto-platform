@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HELM_VERSION: v3.21.3
+  KUBECONFORM_VERSION: v0.8.0
+  KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+  # Commit of the CRD schema catalog that holds the Argo CD Application schema.
+  CRD_CATALOG_REF: 784ec895547a36e548e6810b41f27baade3a0890
+  K8S_SCHEMA_VERSION: 1.36.0
+  SHELLCHECK_IMAGE: koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+
+jobs:
+  charts:
+    name: Lint and validate charts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: azure/setup-helm@v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - name: Install kubeconform
+        run: |
+          curl -fsSL -o kubeconform.tgz "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo "${KUBECONFORM_SHA256}  kubeconform.tgz" | sha256sum -c -
+          tar -xzf kubeconform.tgz kubeconform
+          sudo install kubeconform /usr/local/bin/kubeconform
+      - name: helm lint
+        run: |
+          for chart in charts/* argocd/apps; do
+            helm lint --strict "$chart"
+          done
+      - name: helm template and kubeconform
+        run: |
+          mkdir -p rendered
+          for chart in charts/* argocd/apps; do
+            name=$(basename "$chart")
+            helm template "$name" "$chart" --namespace seleto > "rendered/${name}.yaml"
+          done
+          kubeconform -strict -summary -kubernetes-version "$K8S_SCHEMA_VERSION" \
+            -schema-location default \
+            -schema-location "https://raw.githubusercontent.com/datreeio/CRDs-catalog/${CRD_CATALOG_REF}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
+            rendered/*.yaml argocd/root.yaml
+
+  shellcheck:
+    name: shellcheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Lint scripts
+        run: docker run --rm -v "$PWD:/mnt" -w /mnt "$SHELLCHECK_IMAGE" --external-sources scripts/*.sh
+
+  kind:
+    name: Install infrastructure charts on kind
+    runs-on: ubuntu-24.04
+    needs: charts
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: azure/setup-helm@v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - uses: helm/kind-action@v1.15.2
+        with:
+          version: v0.32.0
+          config: kind/cluster.yaml
+          cluster_name: seleto
+      - name: Install postgres, redis and floci
+        run: |
+          helm install api-db charts/postgres -n seleto --create-namespace --wait --timeout 3m \
+            --set database=seleto --set username=seleto
+          helm install ledger-db charts/postgres -n seleto --wait --timeout 3m \
+            --set database=seleto_ledger --set username=ledger
+          helm install redis charts/redis -n seleto --wait --timeout 3m
+          helm install floci charts/floci -n seleto --wait --timeout 5m
+      - name: Check the databases, redis and the queues
+        run: |
+          kubectl -n seleto exec statefulset/api-db -- psql -U seleto -d seleto -tAc 'select 1' | grep -qx 1
+          kubectl -n seleto exec statefulset/ledger-db -- psql -U ledger -d seleto_ledger -tAc 'select 1' | grep -qx 1
+          kubectl -n seleto exec deploy/redis -- redis-cli ping | grep -qx PONG
+          kubectl -n seleto logs job/floci-queue-init | grep -qx 'queues ready'
+      - name: Server-side dry run of the service charts
+        run: |
+          for chart in api notifications marketplace psp ledger; do
+            helm install "$chart" "charts/$chart" -n seleto --dry-run=server > /dev/null
+          done
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get all,pvc -n seleto
+          kubectl describe pods -n seleto
