@@ -1,0 +1,1 @@
+{{- include "seleto.app" (dict "root" . "name" "marketplace" "chart" "marketplace" "wave" 2) }}

@@ -1,0 +1,1 @@
+{{- include "seleto.app" (dict "root" . "name" "marketplace-db" "chart" "postgres" "wave" 0 "values" (dict "database" "postgres" "username" "postgres")) }}
