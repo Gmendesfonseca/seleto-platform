@@ -16,6 +16,10 @@ loki:
         index:
           prefix: index_
           period: 24h
+  # The WAL on a nearly full node disk puts the ingester in read-only mode, and nothing here needs to survive a restart.
+  ingester:
+    wal:
+      enabled: false
   limits_config:
     retention_period: 6h
     allow_structured_metadata: true
