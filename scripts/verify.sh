@@ -73,7 +73,8 @@ forward() { # service local-port remote-port
     failures=$((failures + 1))
     finish
   fi
-  kc -n "$NS" port-forward --address 127.0.0.1 "svc/$1" "$2:$3" >/dev/null 2>&1 &
+  # Not through kc: a background function call would leave kubectl running after the trap kills its subshell.
+  kubectl --context "$KUBE_CONTEXT" -n "$NS" port-forward --address 127.0.0.1 "svc/$1" "$2:$3" >/dev/null 2>&1 &
   pids+=("$!")
 }
 
