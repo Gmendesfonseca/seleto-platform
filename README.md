@@ -46,8 +46,8 @@ kubectl --context kind-seleto -n observability port-forward svc/grafana 15030:80
 kubectl --context kind-seleto -n observability get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d
 ```
 
-Open http://127.0.0.1:15030 and sign in as `admin`. The stack adds roughly 1.5 GB of RAM and a few hundred
-megabytes of disk, with six-hour retention and no persistent volumes. See
+Open http://127.0.0.1:15030 and sign in as `admin`. The stack requests 816 MiB of memory (limits total 2432 MiB, summed from
+the values files, not measured) and adds a few hundred megabytes of disk, with six-hour retention and no persistent volumes. See
 [docs/observability.md](docs/observability.md) for the pipeline and what each signal shows.
 
 ## Prerequisites

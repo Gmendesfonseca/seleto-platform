@@ -69,8 +69,11 @@ time it runs. Anonymous access is off.
 ## Footprint
 
 Everything is sized for one laptop: six-hour retention in Prometheus, Loki and Tempo, no persistent volumes
-(`emptyDir`), and memory limits of 384 to 512 MiB per component. The stack adds roughly 1.5 GB of RAM to the
-cluster and a few hundred megabytes of disk for images. `scripts/down.sh` removes all of it with the cluster.
+(`emptyDir`), and memory limits of 384 to 512 MiB per component. The six pods request 816 MiB of memory in
+total and are limited to 2432 MiB (summed from the values files; requests and limits, not measured usage). Images
+add a few hundred megabytes of disk. `scripts/down.sh` removes all of it with the cluster.
+Loki runs with its write-ahead log off (a nearly full node disk made the ingester read-only), so a Loki restart
+loses the logs it had not flushed yet.
 
 ## Verify
 
