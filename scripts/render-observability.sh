@@ -16,12 +16,7 @@ for template in "${ROOT_DIR}"/argocd/apps/templates/obs-*.yaml; do
   component=${component#obs-}
   [[ $component == dashboards ]] && continue
 
-  app=$(helm template apps "${ROOT_DIR}/argocd/apps" --show-only "templates/obs-${component}.yaml")
-  repo=$(awk '/^    - repoURL:/ { print $3; exit }' <<<"$app")
-  chart=$(awk '/^      chart:/ { print $2; exit }' <<<"$app")
-  version=$(awk '/^      targetRevision:/ { gsub(/"/, "", $2); print $2; exit }' <<<"$app")
-  [[ -n $repo && -n $chart && -n $version ]] || die "could not read the chart source of obs-${component}"
-
+  read -r repo chart version < <("${ROOT_DIR}/scripts/obs-chart.sh" "$component")
   log "${component}: ${chart} ${version} from ${repo}"
   helm template "$component" "$chart" --repo "$repo" --version "$version" --namespace observability \
     --values "${ROOT_DIR}/observability/${component}/values.yaml" >"${outdir}/obs-${component}.yaml"
