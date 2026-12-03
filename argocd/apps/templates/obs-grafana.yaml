@@ -1,0 +1,1 @@
+{{- include "seleto.obsapp" (dict "root" . "component" "grafana" "wave" 4) }}

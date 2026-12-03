@@ -11,7 +11,7 @@ and the same manifests should work on a cluster that pulls from a registry.
 
 - **Images are built from pinned commits.** `scripts/sources.txt` lists each service with its repository,
   full commit SHA, optional build subdirectory and target. `scripts/images.sh` builds
-  `https://github.com/Gmendesfonseca/<repo>.git#<sha>[:subdir]` directly, so no service code is vendored here
+  each repository's git URL with `#<sha>[:subdir]` appended directly, so no service code is vendored here
   and the build context is exactly that commit. The image tag is the seven-character SHA, which the charts
   use as the tag with `imagePullPolicy: IfNotPresent`.
 - **Images go to a registry container, not into the node with `kind load`.** The registry (`registry:3`) runs

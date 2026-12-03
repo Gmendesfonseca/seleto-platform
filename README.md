@@ -6,8 +6,6 @@ GitOps for Seleto on a local kind cluster: Helm charts for every service, deploy
 repository using an app-of-apps. The services are built from pinned commits of their own repositories into a
 local registry, so nothing is vendored here.
 
-Observability (OpenTelemetry collector, Loki, Tempo, Prometheus, Grafana): next slice.
-
 ## How it fits together
 
 ```mermaid
@@ -16,7 +14,7 @@ flowchart LR
   reg -->|containerd hosts.toml| kind["kind cluster 'seleto'<br/>1 node"]
   git["this repo on GitHub<br/>(REVISION)"] -->|sync| argo["Argo CD"]
   subgraph kind
-    argo -->|root app-of-apps| apps["Applications<br/>wave 0 databases, redis, floci<br/>wave 1 psp<br/>wave 2 api, notifications,<br/>marketplace, ledger"]
+    argo -->|root app-of-apps| apps["Applications<br/>wave 0 databases, redis, floci<br/>wave 1 psp<br/>wave 2 api, notifications,<br/>marketplace, ledger<br/>wave 3 loki, tempo, prometheus<br/>wave 4 collector, grafana,<br/>dashboards"]
   end
 ```
 
@@ -30,9 +28,27 @@ flowchart LR
 | `charts/marketplace` | marketplace, outbox relay Deployment and migration (pre-sync hook) |
 | `charts/psp` | fake payment provider |
 | `charts/ledger` | double-entry ledger (migrates on start) |
+| `observability/` | values for the collector, Loki, Tempo, Prometheus and Grafana, and the `dashboards` chart |
 
 Design decisions: [ADR 0001](docs/adr/0001-kind-argocd-app-of-apps.md),
-[ADR 0002](docs/adr/0002-local-registry-and-pinned-sources.md).
+[ADR 0002](docs/adr/0002-local-registry-and-pinned-sources.md),
+[ADR 0003](docs/adr/0003-otel-collector-pipeline.md).
+
+## Observability
+
+An OpenTelemetry Collector gathers container logs, kubelet and cluster metrics and the OTLP traces the API and
+notifications export, and sends them to Loki, Prometheus and Tempo. Grafana reads all three, with three
+dashboards: cluster consumption, Seleto services and logs. Each component is an Argo CD Application in the
+`observability` namespace, from a pinned upstream chart plus a values file in `observability/`.
+
+```sh
+kubectl --context kind-seleto -n observability port-forward svc/grafana 15030:80
+kubectl --context kind-seleto -n observability get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d
+```
+
+Open http://127.0.0.1:15030 and sign in as `admin`. The stack requests 816 MiB of memory (limits total 2432 MiB, summed from
+the values files, not measured) and adds a few hundred megabytes of disk, with six-hour retention and no persistent volumes. See
+[docs/observability.md](docs/observability.md) for the pipeline and what each signal shows.
 
 ## Prerequisites
 
@@ -44,8 +60,8 @@ Design decisions: [ADR 0001](docs/adr/0001-kind-argocd-app-of-apps.md),
 | Helm | 3.21 |
 | curl, jq, ss | any |
 
-Disk: plan for about 10 GB free for the registry, the kind node, pulled base images and the build cache. The
-scripts refuse to start below 8 GB free.
+Disk: plan for about 10 GB free for the registry, the kind node, pulled base images and the build cache, plus
+about 1 GB of images for the observability stack. The scripts refuse to start below 8 GB free.
 
 ## Use
 
@@ -60,7 +76,8 @@ instead of `main`; `REPO_URL` overrides the repository.
 
 `scripts/verify.sh` checks that all Applications are Synced and Healthy, that the API, marketplace and ledger
 answer, the money path (gig, bid, accept, fund, release, then the ledger balances), and that scaling the ledger
-to zero is reverted by Argo CD. It exits non-zero on any failure.
+to zero is reverted by Argo CD. It also asks Grafana for the ledger's logs, pod CPU and memory series, a
+`seleto-backend` trace and each dashboard. It exits non-zero on any failure.
 
 Argo CD UI:
 
@@ -82,6 +99,7 @@ All on 127.0.0.1.
 | 15000 | API | `scripts/verify.sh` port-forward |
 | 15300 | marketplace | `scripts/verify.sh` port-forward |
 | 15401 | ledger | `scripts/verify.sh` port-forward |
+| 15030 | Grafana | the port-forward above, and `scripts/verify.sh` |
 
 ## Notes
 

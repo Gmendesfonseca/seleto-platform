@@ -8,7 +8,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 REVISION="${REVISION:-main}"
 REPO_URL="${REPO_URL:-https://github.com/Gmendesfonseca/seleto-platform.git}"
 
-require_tools docker kind kubectl helm jq curl
+require_tools docker kind kubectl helm jq curl openssl
 check_disk
 
 log "registry $REGISTRY_NAME on 127.0.0.1:${REGISTRY_HOST_PORT}"
@@ -54,6 +54,13 @@ helm repo add argo https://argoproj.github.io/argo-helm --force-update >/dev/nul
 helm --kube-context "$KUBE_CONTEXT" upgrade --install argocd argo/argo-cd \
   --version "$ARGOCD_CHART_VERSION" --namespace argocd --create-namespace \
   --values "${ROOT_DIR}/bootstrap/argocd-values.yaml" --wait --timeout 10m
+
+log "Grafana admin Secret"
+kc create namespace observability --dry-run=client -o yaml | kc apply -f - >/dev/null
+if ! kc -n observability get secret grafana-admin >/dev/null 2>&1; then
+  kc -n observability create secret generic grafana-admin --from-literal=admin-user=admin \
+    --from-file=admin-password=<(printf '%s' "$(openssl rand -hex 16)") >/dev/null
+fi
 
 log "root Application (repo ${REPO_URL}, revision ${REVISION})"
 kc apply --dry-run=client -o json -f "${ROOT_DIR}/argocd/root.yaml" |

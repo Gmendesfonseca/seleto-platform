@@ -37,16 +37,20 @@ jobs:
           sudo install kubeconform /usr/local/bin/kubeconform
       - name: helm lint
         run: |
-          for chart in charts/* argocd/apps; do
+          for chart in charts/* argocd/apps observability/dashboards; do
             helm lint --strict "$chart"
           done
-      - name: helm template and kubeconform
+      - name: helm template
         run: |
           mkdir -p rendered
-          for chart in charts/* argocd/apps; do
+          for chart in charts/* argocd/apps observability/dashboards; do
             name=$(basename "$chart")
             helm template "$name" "$chart" --namespace seleto > "rendered/${name}.yaml"
           done
+      - name: Render the observability components against their pinned upstream charts
+        run: scripts/render-observability.sh rendered
+      - name: kubeconform
+        run: |
           kubeconform -strict -summary -kubernetes-version "$K8S_SCHEMA_VERSION" \
             -schema-location default \
             -schema-location "https://raw.githubusercontent.com/datreeio/CRDs-catalog/${CRD_CATALOG_REF}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
@@ -99,3 +103,45 @@ jobs:
         run: |
           kubectl get all,pvc -n seleto
           kubectl describe pods -n seleto
+
+  observability:
+    name: Install the observability stack on kind
+    runs-on: ubuntu-24.04
+    needs: charts
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: azure/setup-helm@v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - uses: helm/kind-action@v1.15.2
+        with:
+          version: v0.32.0
+          config: kind/cluster.yaml
+          cluster_name: seleto
+      - name: Install the backends, the collector and Grafana
+        run: |
+          kubectl create namespace observability
+          kubectl -n observability create secret generic grafana-admin \
+            --from-literal=admin-user=admin --from-literal=admin-password=ci-only-not-a-secret
+          for component in loki tempo prometheus otel-collector grafana; do
+            read -r repo chart version < <(scripts/obs-chart.sh "$component")
+            helm install "$component" "$chart" --repo "$repo" --version "$version" -n observability \
+              --values "observability/${component}/values.yaml" --wait --timeout 6m
+          done
+      - name: Check that Grafana reaches every datasource
+        run: |
+          kubectl -n observability port-forward svc/grafana 3000:80 &
+          pid=$!
+          trap 'kill $pid' EXIT
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:3000/api/health >/dev/null && break; sleep 2; done
+          for uid in prometheus loki tempo; do
+            status=$(curl -fs -u admin:ci-only-not-a-secret "http://127.0.0.1:3000/api/datasources/uid/${uid}/health" | jq -r .status)
+            echo "${uid}: ${status}"
+            [ "$status" = OK ]
+          done
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get all -n observability
+          kubectl describe pods -n observability
