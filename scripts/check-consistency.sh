@@ -4,6 +4,7 @@
 #   - database URLs and settings match what the database Applications create
 #   - queue URLs name a queue that Floci creates
 #   - the marketplace and the fake PSP share the webhook secret
+#   - the URLs between the marketplace, the fake PSP and the ledger use the ports their charts serve
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -72,6 +73,16 @@ webhook_secret=$(value_of "${ROOT_DIR}/charts/psp/values.yaml" PSP_WEBHOOK_SECRE
 [[ -n $webhook_secret ]] || die "no PSP_WEBHOOK_SECRET in charts/psp/values.yaml"
 expect "charts/marketplace PSP_WEBHOOK_SECRET (charts/psp)" "$webhook_secret" \
   "$(value_of "${ROOT_DIR}/charts/marketplace/values.yaml" PSP_WEBHOOK_SECRET)"
+
+service_url() { # variable chart [path] -> the marketplace must reach that chart on the port it serves
+  local port
+  port=$(value_of "${ROOT_DIR}/charts/$2/values.yaml" port)
+  expect "charts/marketplace $1 (charts/$2)" "http://$2:${port}${3:-}" \
+    "$(value_of "${ROOT_DIR}/charts/marketplace/values.yaml" "$1")"
+}
+service_url PSP_URL psp
+service_url PSP_CALLBACK_URL marketplace /webhooks/psp
+service_url LEDGER_URL ledger
 
 ((failures == 0)) || die "${failures} mismatched values"
 log "consistent: ${pins} image pins, ${databases} database settings, ${queues} queue URLs"

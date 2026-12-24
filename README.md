@@ -73,8 +73,9 @@ scripts/down.sh    # deletes the cluster, the registry and its volume, the build
 ```
 
 `scripts/check-consistency.sh` compares the strings that must match across files: image tags against
-`scripts/sources.txt`, database settings against the database Applications, queue names against Floci, and the
-PSP webhook secret. `scripts/images.sh`, and so `scripts/up.sh`, runs it before building anything.
+`scripts/sources.txt`, database settings against the database Applications, queue names against Floci, the PSP
+webhook secret, and the service URLs the marketplace calls. `scripts/images.sh`, and so `scripts/up.sh`, runs it
+before building anything.
 
 Each service chart links `library/seleto` into its `charts/` directory with a relative symlink, so Helm and Argo CD
 render it straight from git, with no `helm dependency build`.
