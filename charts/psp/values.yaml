@@ -1,7 +1,7 @@
 # Every credential below is DEMO-ONLY and exists only on the local cluster.
 image:
   repository: localhost:15500/seleto/psp
-  tag: cc8bd99
+  tag: "1725621"
 
 replicas: 1
 port: 4000

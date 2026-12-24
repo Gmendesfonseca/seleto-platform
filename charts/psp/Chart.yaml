@@ -3,4 +3,7 @@ name: psp
 description: Fake payment provider used by the marketplace.
 type: application
 version: 0.1.0
-appVersion: "cc8bd99"
+dependencies:
+  - name: seleto
+    version: 0.1.0
+    repository: file://../../library/seleto

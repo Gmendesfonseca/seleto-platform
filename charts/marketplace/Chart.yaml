@@ -3,4 +3,7 @@ name: marketplace
 description: Seleto gig marketplace (Rails) with its outbox relay and schema migration hook.
 type: application
 version: 0.1.0
-appVersion: "cc8bd99"
+dependencies:
+  - name: seleto
+    version: 0.1.0
+    repository: file://../../library/seleto

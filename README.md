@@ -28,6 +28,7 @@ flowchart LR
 | `charts/marketplace` | marketplace, outbox relay Deployment and migration (pre-sync hook) |
 | `charts/psp` | fake payment provider |
 | `charts/ledger` | double-entry ledger (migrates on start) |
+| `library/seleto` | library chart with the Deployment, Service and hook Job templates the service charts share |
 | `observability/` | values for the collector, Loki, Tempo, Prometheus and Grafana, and the `dashboards` chart |
 
 Design decisions: [ADR 0001](docs/adr/0001-kind-argocd-app-of-apps.md),
@@ -70,6 +71,14 @@ scripts/up.sh      # registry, cluster, images, Argo CD, root Application (idemp
 scripts/verify.sh  # waits for every Application to be Synced and Healthy, then checks the stack
 scripts/down.sh    # deletes the cluster, the registry and its volume, the builder
 ```
+
+`scripts/check-consistency.sh` compares the strings that must match across files: image tags against
+`scripts/sources.txt`, database settings against the database Applications, queue names against Floci, the PSP
+webhook secret, and the service URLs the marketplace calls. `scripts/images.sh`, and so `scripts/up.sh`, runs it
+before building anything.
+
+Each service chart links `library/seleto` into its `charts/` directory with a relative symlink, so Helm and Argo CD
+render it straight from git, with no `helm dependency build`.
 
 Argo CD syncs from GitHub, so a revision has to be pushed. `REVISION=<branch> scripts/up.sh` syncs that branch
 instead of `main`; `REPO_URL` overrides the repository.

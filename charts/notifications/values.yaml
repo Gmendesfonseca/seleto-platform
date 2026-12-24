@@ -1,7 +1,7 @@
 # Every credential below is DEMO-ONLY and exists only on the local cluster.
 image:
   repository: localhost:15500/seleto/notifications
-  tag: "10bf543"
+  tag: "86a24fa"
 
 replicas: 1
 port: 4000

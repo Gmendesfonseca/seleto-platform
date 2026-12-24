@@ -1,0 +1,5 @@
+apiVersion: v2
+name: seleto
+description: Named templates shared by the Seleto service charts.
+type: library
+version: 0.1.0

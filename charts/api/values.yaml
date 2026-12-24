@@ -1,7 +1,7 @@
 # Every credential below is DEMO-ONLY and exists only on the local cluster.
 image:
   repository: localhost:15500/seleto/api
-  tag: "4411900"
+  tag: "3d32989"
 
 replicas: 1
 port: 5000
