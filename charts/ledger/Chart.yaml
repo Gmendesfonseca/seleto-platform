@@ -3,4 +3,7 @@ name: ledger
 description: Seleto double-entry ledger (Go, applies its own migrations on start).
 type: application
 version: 0.1.0
-appVersion: "f73c1a4"
+dependencies:
+  - name: seleto
+    version: 0.1.0
+    repository: file://../../library/seleto

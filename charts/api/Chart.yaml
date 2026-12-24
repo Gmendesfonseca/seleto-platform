@@ -3,4 +3,7 @@ name: api
 description: Seleto API (NestJS) with its schema migration and demo seed hooks.
 type: application
 version: 0.1.0
-appVersion: "4411900"
+dependencies:
+  - name: seleto
+    version: 0.1.0
+    repository: file://../../library/seleto
