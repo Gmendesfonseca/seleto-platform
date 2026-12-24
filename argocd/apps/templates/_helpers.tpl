@@ -28,18 +28,7 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: {{ .root.Values.namespace }}
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
-    retry:
-      limit: 5
-      backoff:
-        duration: 10s
-        factor: 2
-        maxDuration: 3m
+  {{- include "seleto.syncPolicy" . | nindent 2 }}
 {{- end -}}
 
 {{/*
@@ -74,16 +63,21 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: {{ .root.Values.observability.namespace }}
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
-    retry:
-      limit: 5
-      backoff:
-        duration: 10s
-        factor: 2
-        maxDuration: 3m
+  {{- include "seleto.syncPolicy" . | nindent 2 }}
+{{- end -}}
+
+{{/* Shared by every child Application. */}}
+{{- define "seleto.syncPolicy" -}}
+syncPolicy:
+  automated:
+    prune: true
+    selfHeal: true
+  syncOptions:
+    - CreateNamespace=true
+  retry:
+    limit: 5
+    backoff:
+      duration: 10s
+      factor: 2
+      maxDuration: 3m
 {{- end -}}
