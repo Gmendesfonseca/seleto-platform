@@ -1,7 +1,7 @@
 # Every credential below is DEMO-ONLY and exists only on the local cluster.
 image:
   repository: localhost:15500/seleto/marketplace
-  tag: cc8bd99
+  tag: "1725621"
 
 replicas: 1
 port: 3000
@@ -16,6 +16,7 @@ env:
   PSP_WEBHOOK_SECRET: demo-only-psp-webhook-secret
   PSP_URL: http://psp:4000
   PSP_CALLBACK_URL: http://marketplace:3000/webhooks/psp
+  LEDGER_URL: http://ledger:8080
 
 relay:
   enabled: true
