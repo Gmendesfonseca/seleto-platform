@@ -29,5 +29,6 @@ and the same manifests should work on a cluster that pulls from a registry.
 ## Consequences
 
 - Building needs outbound access to GitHub and the base image registries, and several GB of disk.
-- Bumping a service is a one-line change in `scripts/sources.txt` plus the matching image tag in its chart.
+- Bumping a service is a one-line change in `scripts/sources.txt` plus the matching image tag in its chart;
+  `scripts/check-consistency.sh` fails when the two differ.
 - The registry is plain HTTP on loopback; it is not a model for a shared registry.

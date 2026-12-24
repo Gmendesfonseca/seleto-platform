@@ -5,6 +5,7 @@ set -euo pipefail
 # shellcheck source=scripts/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
+"$(dirname "${BASH_SOURCE[0]}")/check-consistency.sh"
 require_tools docker curl
 check_disk
 
