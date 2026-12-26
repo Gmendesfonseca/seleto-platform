@@ -1,6 +1,6 @@
 # name           repository             commit                                    subdir  target      dockerfile
-api              seleto-backend         3d32989820c1161573b93c76d946fbe44d6d2409  -       -           Dockerfile.demo
-notifications    seleto-notifications   86a24fa5d0214586056f03c256d85749da90398d  -       -           Dockerfile
-marketplace      seleto-marketplace     1725621c313e5793517a66a869aa3ad36257e690  -       production  Dockerfile
-psp              seleto-marketplace     1725621c313e5793517a66a869aa3ad36257e690  psp     -           Dockerfile
-ledger           seleto-ledger          f3cadeb18ef9ca60c48e6366ffb6f6a8a77ce0e7  -       -           Dockerfile
+api              seleto-backend         18295d6e835125eba4b0fa1f2d8053537c425b99  -       -           Dockerfile.demo
+notifications    seleto-notifications   ad65762658f21d30d61eeaea348e71133aeb37e6  -       -           Dockerfile
+marketplace      seleto-marketplace     ee61edf6d3d4322c749abca13fbbf93c1494abda  -       production  Dockerfile
+psp              seleto-marketplace     ee61edf6d3d4322c749abca13fbbf93c1494abda  psp     -           Dockerfile
+ledger           seleto-ledger          1e6c8bcd5ecbbab19918155ce8d5a03d8b2a511e  -       -           Dockerfile
