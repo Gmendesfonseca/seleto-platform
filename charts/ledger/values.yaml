@@ -1,7 +1,7 @@
 # Every credential below is DEMO-ONLY and exists only on the local cluster.
 image:
   repository: localhost:15500/seleto/ledger
-  tag: f3cadeb
+  tag: "1e6c8bc"
 
 replicas: 1
 port: 8080

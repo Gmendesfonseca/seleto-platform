@@ -74,15 +74,16 @@ webhook_secret=$(value_of "${ROOT_DIR}/charts/psp/values.yaml" PSP_WEBHOOK_SECRE
 expect "charts/marketplace PSP_WEBHOOK_SECRET (charts/psp)" "$webhook_secret" \
   "$(value_of "${ROOT_DIR}/charts/marketplace/values.yaml" PSP_WEBHOOK_SECRET)"
 
-service_url() { # variable chart [path] -> the marketplace must reach that chart on the port it serves
+service_url() { # variable chart [path] [caller] -> the caller (marketplace by default) must reach that chart on the port it serves
   local port
   port=$(value_of "${ROOT_DIR}/charts/$2/values.yaml" port)
-  expect "charts/marketplace $1 (charts/$2)" "http://$2:${port}${3:-}" \
-    "$(value_of "${ROOT_DIR}/charts/marketplace/values.yaml" "$1")"
+  expect "charts/${4:-marketplace} $1 (charts/$2)" "http://$2:${port}${3:-}" \
+    "$(value_of "${ROOT_DIR}/charts/${4:-marketplace}/values.yaml" "$1")"
 }
 service_url PSP_URL psp
 service_url PSP_CALLBACK_URL marketplace /webhooks/psp
 service_url LEDGER_URL ledger
+service_url PSP_PAYOUT_CALLBACK_URL marketplace /webhooks/psp psp
 
 ((failures == 0)) || die "${failures} mismatched values"
 log "consistent: ${pins} image pins, ${databases} database settings, ${queues} queue URLs"
